@@ -131,3 +131,44 @@ export async function getLastPlan(uid) {
 export async function setLastPlan(uid, planId) {
   await setDoc(docR(`users/${uid}/prefs/planner`), { lastPlanId: planId }, { merge: true });
 }
+
+// ─── MEAL GROUPS ──────────────────────────────────────────────
+// Saved meal (group of foods) shape:
+//   { id, userId, name, description,
+//     items: [ { foodId, foodName, quantity } ] }   // quantity in grams
+// foodName is a snapshot so the group stays readable if the food is deleted.
+
+export async function getMealGroups(uid) {
+  const snap = await getDocs(
+    query(col(`users/${uid}/mealGroups`), orderBy("createdAt", "desc"))
+  );
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function addMealGroup(uid, group) {
+  const payload = {
+    userId:      uid,
+    name:        group.name || "",
+    description: group.description || "",
+    items:       (group.items || []).map(i => ({
+      foodId:   i.foodId,
+      foodName: i.foodName || "",
+      quantity: Number(i.quantity) || 0,
+    })),
+    createdAt:   serverTimestamp(),
+    updatedAt:   serverTimestamp(),
+  };
+  const ref = await addDoc(col(`users/${uid}/mealGroups`), payload);
+  return { id: ref.id, ...payload };
+}
+
+export async function updateMealGroup(uid, gid, changes) {
+  await updateDoc(docR(`users/${uid}/mealGroups/${gid}`), {
+    ...changes,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function deleteMealGroup(uid, gid) {
+  await deleteDoc(docR(`users/${uid}/mealGroups/${gid}`));
+}

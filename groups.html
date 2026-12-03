@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DietBuddy – Groups</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="./css/app.css" />
+    <style>
+      .topbar-link {
+        display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:4px;
+        font-size:0.8rem;font-weight:500;color:var(--text3);text-decoration:none;transition:var(--trans);white-space:nowrap;
+      }
+      .topbar-link:hover { color:var(--text); background:var(--surface2); }
+      .topbar-link.active { color:var(--accent); background:var(--accent-bg); }
+      .topbar-link svg { width:14px;height:14px;flex-shrink:0; }
+
+      /* Read-only item grid, same columns as the planner (minus drag + actions) */
+      .group-item-grid {
+        display:grid;
+        grid-template-columns: 1fr 64px 60px 68px 60px 60px 60px;
+        align-items:center;
+        gap:5px;
+        padding:5px 12px;
+        border-bottom:1px solid var(--border);
+        font-size:0.8rem;
+      }
+      .group-item-grid:last-child { border-bottom:none; }
+      .group-item-grid > span:not(:first-child) { text-align:center; }
+      .group-head-row > span {
+        font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);font-weight:600;
+      }
+      .group-card { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin-bottom:14px; overflow:hidden; }
+      .group-desc { padding:8px 14px; border-bottom:1px solid var(--border); background:var(--surface2); font-size:0.83rem; color:var(--text2); white-space:pre-wrap; line-height:1.5; cursor:text; }
+      .group-desc.empty { color:var(--text3); font-style:italic; }
+
+      @media (max-width: 920px) {
+        .brand-text { display:none; }
+        .topbar-nav { overflow-x:auto; scrollbar-width:none; }
+        .topbar-nav::-webkit-scrollbar { display:none; }
+        .topbar-user { display:none !important; }
+        .group-item-grid { grid-template-columns: 1fr 52px 52px 56px 56px; }
+        .col-cost5, .col-cost6 { display:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div x-data x-init="$store.groups.init()" style="display:flex;flex-direction:column;min-height:100vh">
+
+      <!-- ══ LOADING ══════════════════════════════════════════════ -->
+      <template x-if="$store.groups.authState === 'loading'">
+        <div style="display:flex;align-items:center;justify-content:center;height:100vh;color:var(--text3)">
+          <p style="font-size:0.9rem" x-text="$store.groups.t('loading')"></p>
+        </div>
+      </template>
+
+      <template x-if="$store.groups.authState === 'authenticated'">
+        <div style="display:flex;flex-direction:column;min-height:100vh">
+
+          <!-- ═ TOP BAR ═══════════════════════════════════════════ -->
+          <header style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0">
+            <div style="display:flex;align-items:center;gap:8px;font-size:1.15rem;font-weight:700;color:var(--accent);letter-spacing:-0.5px;flex-shrink:0">
+              <svg style="width:24px;height:24px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="2" x2="6" y2="9"/><line x1="9" y1="2" x2="9" y2="9"/><path d="M6 9 Q7.5 12 9 9"/><line x1="7.5" y1="12" x2="7.5" y2="22"/><ellipse cx="16.5" cy="6" rx="2.5" ry="4"/><line x1="16.5" y1="10" x2="16.5" y2="22"/></svg>
+              <span class="brand-text">DietBuddy</span>
+            </div>
+
+            <nav class="topbar-nav" style="display:flex;gap:4px;margin-left:8px;min-width:0">
+              <a class="topbar-link" href="https://splochev.github.io/personalBudy/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                Home / Начало
+              </a>
+              <a class="topbar-link" href="./planner.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
+                <span x-text="$store.groups.t('nav_planner')"></span>
+              </a>
+              <a class="topbar-link active" href="./groups.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span x-text="$store.groups.t('nav_groups')"></span>
+              </a>
+              <a class="topbar-link" href="./food-manager.html">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="2" x2="6" y2="9"/><line x1="9" y1="2" x2="9" y2="9"/><path d="M6 9 Q7.5 12 9 9"/><line x1="7.5" y1="12" x2="7.5" y2="22"/><ellipse cx="16.5" cy="6" rx="2.5" ry="4"/><line x1="16.5" y1="10" x2="16.5" y2="22"/></svg>
+                <span x-text="$store.groups.t('nav_foods')"></span>
+              </a>
+            </nav>
+
+            <div style="flex:1"></div>
+
+            <button class="btn btn-ghost btn-sm" style="font-size:0.75rem;padding:4px 10px;flex-shrink:0"
+              @click="$store.groups.setLang($store.groups.lang === 'en' ? 'bg' : 'en')"
+              x-text="$store.groups.lang === 'en' ? 'EN' : 'BG'"></button>
+            <span class="topbar-user" style="font-size:0.8rem;color:var(--text3)" x-text="$store.groups.user?.displayName || $store.groups.user?.email?.split('@')[0]"></span>
+            <button class="btn-icon" style="flex-shrink:0" @click="$store.groups.logout()" :title="$store.groups.t('sign_out')">
+              <svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </header>
+
+          <!-- ═ MAIN ══════════════════════════════════════════════ -->
+          <main style="flex:1;width:100%;max-width:1000px;margin:0 auto;padding:clamp(12px,3vw,24px)">
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+              <div>
+                <h1 style="font-size:1.2rem;font-weight:700;margin-bottom:4px" x-text="$store.groups.t('groups_title')"></h1>
+                <p style="font-size:0.82rem;color:var(--text3)" x-text="$store.groups.t('groups_subtitle')"></p>
+              </div>
+              <div style="display:flex;gap:8px" x-show="$store.groups.groups.length">
+                <button class="btn btn-secondary btn-sm" @click="$store.groups.copyJson()">
+                  <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                  <span x-text="$store.groups.t('btn_copy_json')"></span>
+                </button>
+                <button class="btn btn-primary btn-sm" @click="$store.groups.downloadJson()">
+                  <svg style="width:13px;height:13px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span x-text="$store.groups.t('btn_export_json')"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Empty state -->
+            <div x-show="$store.groups.loaded && !$store.groups.groups.length" class="empty-state" style="padding:60px 20px">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              <p style="font-size:1rem;font-weight:600;margin-bottom:6px" x-text="$store.groups.t('groups_empty')"></p>
+              <p style="font-size:0.85rem;margin-bottom:20px" x-text="$store.groups.t('groups_empty_hint')"></p>
+              <a class="btn btn-primary" href="./planner.html" x-text="$store.groups.t('nav_planner')"></a>
+            </div>
+
+            <!-- Group cards -->
+            <template x-for="group in $store.groups.groups" :key="group.id">
+              <div class="group-card" x-data="{ editingDesc: false, descDraft: '' }">
+                <!-- Header (same look as a planner meal card) -->
+                <div class="meal-card-header">
+                  <div style="width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                    <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg>
+                  </div>
+                  <input :value="group.name" @change="$store.groups.rename(group, $event.target.value)"
+                    style="font-size:0.82rem;font-weight:600;background:transparent;border:none;flex:1;min-width:0;padding:1px 4px"
+                    :placeholder="$store.groups.t('group_name_placeholder')" />
+                  <div style="display:flex;gap:6px;font-size:0.72rem;color:var(--text3);flex-shrink:0;white-space:nowrap">
+                    <span><span x-text="$store.groups.totals(group).grams"></span>g</span>
+                    <span><span x-text="$store.groups.totals(group).calories"></span> kcal</span>
+                    <span style="color:var(--accent)"><span x-text="$store.groups.totals(group).protein"></span>g P</span>
+                  </div>
+                  <button class="btn-icon" style="color:var(--danger);width:20px;height:20px;flex-shrink:0" :title="$store.groups.t('delete_group_title')"
+                    @click="$store.groups.deletingId = group.id">
+                    <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                  </button>
+                </div>
+
+                <!-- Description (click to edit) -->
+                <div x-show="!editingDesc" class="group-desc" :class="{ empty: !group.description }"
+                  @click="editingDesc = true; descDraft = group.description || ''"
+                  x-text="group.description || $store.groups.t('no_description')"></div>
+                <div x-show="editingDesc" style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2)">
+                  <textarea x-model="descDraft" rows="3"
+                    style="width:100%;resize:vertical;font-size:0.83rem;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);line-height:1.5"
+                    :placeholder="$store.groups.t('group_desc_placeholder')"></textarea>
+                  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+                    <button class="btn btn-secondary" style="font-size:0.78rem;padding:4px 12px" @click="editingDesc = false" x-text="$store.groups.t('cancel')"></button>
+                    <button class="btn btn-primary" style="font-size:0.78rem;padding:4px 12px"
+                      @click="$store.groups.setDescription(group, descDraft); editingDesc = false" x-text="$store.groups.t('btn_save')"></button>
+                  </div>
+                </div>
+
+                <!-- Column header -->
+                <div class="group-item-grid group-head-row">
+                  <span x-text="$store.groups.t('col_food')"></span>
+                  <span x-text="$store.groups.t('col_qty')"></span>
+                  <span x-text="$store.groups.t('col_kcal')"></span>
+                  <span style="color:var(--accent)" x-text="$store.groups.t('protein_label')"></span>
+                  <span x-text="$store.groups.t('col_price')"></span>
+                  <span class="col-cost5">×5d</span>
+                  <span class="col-cost6">×6d</span>
+                </div>
+
+                <!-- Items -->
+                <template x-for="(item, i) in group.items" :key="i">
+                  <div class="group-item-grid">
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="$store.groups.itemName(item)" x-text="$store.groups.itemName(item)"></span>
+                    <span style="color:var(--text2)" x-text="item.quantity + 'g'"></span>
+                    <span style="color:var(--text2)" x-text="$store.groups.itemCalc(item).calories || '—'"></span>
+                    <span style="color:var(--accent);font-weight:600" x-text="$store.groups.itemCalc(item).protein ? $store.groups.itemCalc(item).protein + 'g' : '—'"></span>
+                    <span style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? $store.groups.itemCalc(item).cost.toFixed(2) + ' €' : '—'"></span>
+                    <span class="col-cost5" style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? ($store.groups.itemCalc(item).cost * 5).toFixed(2) + ' €' : '—'"></span>
+                    <span class="col-cost6" style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? ($store.groups.itemCalc(item).cost * 6).toFixed(2) + ' €' : '—'"></span>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </main>
+
+          <!-- Delete modal -->
+          <template x-if="$store.groups.deletingId">
+            <div style="position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px" @click.self="$store.groups.deletingId = null">
+              <div class="modal-box" style="max-width:380px" @click.stop>
+                <h2 style="font-size:1rem;font-weight:700;margin-bottom:8px" x-text="$store.groups.t('delete_group_title')"></h2>
+                <p style="color:var(--text3);font-size:0.875rem;margin-bottom:20px">
+                  <span x-text="$store.groups.groups.find(g => g.id === $store.groups.deletingId)?.name"></span>? <span x-text="$store.groups.t('confirm_delete_group')"></span>
+                </p>
+                <div style="display:flex;gap:10px;justify-content:flex-end">
+                  <button class="btn btn-secondary" @click="$store.groups.deletingId = null" x-text="$store.groups.t('cancel')"></button>
+                  <button class="btn btn-danger" @click="$store.groups.confirmDelete()" x-text="$store.groups.t('delete')"></button>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- Toasts -->
+          <div style="position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:200">
+            <template x-for="toast in $store.groups.toasts" :key="toast.id">
+              <div class="toast" :class="toast.type === 'error' ? 'toast-error' : 'toast-success'">
+                <span x-text="toast.msg"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <script type="module">
+      import Alpine from "https://cdn.jsdelivr.net/npm/alpinejs@3/dist/module.esm.js";
+      import { auth } from "./js/firebase.js";
+      import * as DB from "./js/db.js";
+      import { calcItem, round } from "./js/utils.js";
+      import { translations } from "./js/i18n.js";
+      import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-auth.js";
+
+      Alpine.store("groups", {
+        authState: "loading",
+        user: null,
+        foods: [],
+        groups: [],
+        loaded: false,
+        deletingId: null,
+        toasts: [],
+
+        // ── i18n ──────────────────────────────────────────────
+        lang: localStorage.getItem("dietbuddy-lang") || "en",
+        t(key) { const tr = translations[this.lang] ?? translations.en; return tr[key] ?? translations.en[key] ?? key; },
+        setLang(code) { this.lang = code; localStorage.setItem("dietbuddy-lang", code); },
+
+        init() {
+          onAuthStateChanged(auth, async (user) => {
+            if (!user) { window.location.href = "./index.html"; return; }
+            this.user = user;
+            this.authState = "authenticated";
+            await this.loadData();
+          });
+        },
+
+        async loadData() {
+          try {
+            const [foods, groups] = await Promise.all([
+              DB.getFoods(this.user.uid),
+              DB.getMealGroups(this.user.uid),
+            ]);
+            this.foods = foods;
+            this.groups = groups;
+          } catch (e) {
+            this.toast("Failed to load data: " + e.message, "error");
+          } finally {
+            this.loaded = true;
+          }
+        },
+
+        async logout() {
+          await signOut(auth);
+        },
+
+        // ── Food helpers ──────────────────────────────────────
+        get foodMap() {
+          const m = {};
+          for (const f of this.foods) m[f.id] = f;
+          return m;
+        },
+
+        itemName(item) {
+          return this.foodMap[item.foodId]?.name || item.foodName || "?";
+        },
+
+        itemCalc(item) {
+          const food = this.foodMap[item.foodId];
+          if (!food || !item.quantity) return { calories: 0, protein: 0, fats: 0, carbs: 0, cost: null };
+          return calcItem(food, item.quantity);
+        },
+
+        totals(group) {
+          const t = { grams: 0, calories: 0, protein: 0, fats: 0, carbs: 0, cost: 0 };
+          for (const item of group.items || []) {
+            const c = this.itemCalc(item);
+            t.grams += Number(item.quantity) || 0;
+            t.calories += c.calories; t.protein += c.protein;
+            t.fats += c.fats; t.carbs += c.carbs;
+            if (c.cost != null) t.cost += c.cost;
+          }
+          return {
+            grams: round(t.grams, 0), calories: round(t.calories, 0), protein: round(t.protein, 1),
+            fats: round(t.fats, 1), carbs: round(t.carbs, 1), cost: round(t.cost, 2),
+          };
+        },
+
+        // ── Edits ─────────────────────────────────────────────
+        async rename(group, name) {
+          group.name = name.trim();
+          try { await DB.updateMealGroup(this.user.uid, group.id, { name: group.name }); }
+          catch (e) { this.toast("Save failed: " + e.message, "error"); }
+        },
+
+        async setDescription(group, desc) {
+          group.description = desc.trim();
+          try { await DB.updateMealGroup(this.user.uid, group.id, { description: group.description }); }
+          catch (e) { this.toast("Save failed: " + e.message, "error"); }
+        },
+
+        async confirmDelete() {
+          const id = this.deletingId;
+          try {
+            await DB.deleteMealGroup(this.user.uid, id);
+            this.groups = this.groups.filter(g => g.id !== id);
+            this.toast(this.t("toast_group_deleted"));
+          } catch (e) {
+            this.toast("Delete failed: " + e.message, "error");
+          } finally {
+            this.deletingId = null;
+          }
+        },
+
+        // ── Export ────────────────────────────────────────────
+        // Self-contained: every item carries its own macros and per-100g values,
+        // so the receiver can scale portions without the food database.
+        buildExport() {
+          return {
+            exportedAt: new Date().toISOString(),
+            units: {
+              quantity: "grams",
+              calories: "kcal",
+              protein_fats_carbs: "grams",
+              cost: "EUR",
+              per100g: "nutrition values per 100 g of the food",
+            },
+            groups: this.groups.map(g => ({
+              name: g.name,
+              description: g.description || "",
+              totals: this.totals(g),
+              items: (g.items || []).map(item => {
+                const food = this.foodMap[item.foodId];
+                const c = this.itemCalc(item);
+                return {
+                  food: this.itemName(item),
+                  quantity: Number(item.quantity) || 0,
+                  calories: c.calories,
+                  protein: c.protein,
+                  fats: c.fats,
+                  carbs: c.carbs,
+                  cost: c.cost,
+                  per100g: food ? {
+                    calories: food.calories || 0,
+                    protein: food.protein || 0,
+                    fats: food.fats || 0,
+                    carbs: food.carbs || 0,
+                  } : null,
+                };
+              }),
+            })),
+          };
+        },
+
+        downloadJson() {
+          const json = JSON.stringify(this.buildExport(), null, 2);
+          const blob = new Blob([json], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "dietbuddy-groups-" + new Date().toISOString().slice(0, 10) + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        },
+
+        async copyJson() {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(this.buildExport(), null, 2));
+            this.toast(this.t("toast_json_copied"));
+          } catch (e) {
+            this.toast("Copy failed: " + e.message, "error");
+          }
+        },
+
+        toast(msg, type = "success") {
+          const id = Math.random().toString(36).slice(2);
+          this.toasts = [...this.toasts, { id, msg, type }];
+          setTimeout(() => { this.toasts = this.toasts.filter(t => t.id !== id); }, 3000);
+        },
+      });
+
+      Alpine.start();
+    </script>
+  </body>
+</html>
