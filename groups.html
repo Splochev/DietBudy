@@ -31,8 +31,13 @@
         font-size:0.68rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--text3);font-weight:600;
       }
       .group-card { border:1px solid var(--border); border-radius:var(--radius); background:var(--surface); margin-bottom:14px; overflow:hidden; }
-      .group-desc { padding:8px 14px; border-bottom:1px solid var(--border); background:var(--surface2); font-size:0.83rem; color:var(--text2); white-space:pre-wrap; line-height:1.5; cursor:text; }
-      .group-desc.empty { color:var(--text3); font-style:italic; }
+      .group-desc-inline {
+        flex:1; min-width:0; padding:2px 6px; border-radius:var(--radius-sm);
+        font-size:0.85rem; font-weight:600; color:var(--text); line-height:1.4;
+        white-space:pre-wrap; overflow-wrap:anywhere; cursor:text; transition:var(--trans);
+      }
+      .group-desc-inline:hover { background:var(--surface2); }
+      .group-desc-inline.empty { color:var(--text3); font-weight:400; font-style:italic; }
 
       @media (max-width: 920px) {
         .brand-text { display:none; }
@@ -129,7 +134,10 @@
                   <div style="width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">
                     <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg>
                   </div>
-                  <div style="flex:1"></div>
+                  <div class="group-desc-inline" :class="{ empty: !group.description }"
+                    :title="$store.groups.t('group_desc_label')"
+                    @click="editingDesc = true; descDraft = group.description || ''"
+                    x-text="group.description || $store.groups.t('no_description')"></div>
                   <div style="display:flex;gap:6px;font-size:0.72rem;color:var(--text3);flex-shrink:0;white-space:nowrap">
                     <span><span x-text="$store.groups.totals(group).grams"></span>g</span>
                     <span><span x-text="$store.groups.totals(group).calories"></span> kcal</span>
@@ -141,10 +149,7 @@
                   </button>
                 </div>
 
-                <!-- Description (click to edit) -->
-                <div x-show="!editingDesc" class="group-desc" :class="{ empty: !group.description }"
-                  @click="editingDesc = true; descDraft = group.description || ''"
-                  x-text="group.description || $store.groups.t('no_description')"></div>
+                <!-- Description editor (opens when the description in the header is clicked) -->
                 <div x-show="editingDesc" style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--surface2)">
                   <textarea x-model="descDraft" rows="3"
                     style="width:100%;resize:vertical;font-size:0.83rem;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);line-height:1.5"
