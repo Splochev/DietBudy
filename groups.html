@@ -18,7 +18,7 @@
       /* Read-only item grid, same columns as the planner (minus drag + actions) */
       .group-item-grid {
         display:grid;
-        grid-template-columns: 1fr 64px 60px 68px 60px 60px 60px;
+        grid-template-columns: 1fr 64px 60px 68px;
         align-items:center;
         gap:5px;
         padding:5px 12px;
@@ -44,8 +44,7 @@
         .topbar-nav { overflow-x:auto; scrollbar-width:none; }
         .topbar-nav::-webkit-scrollbar { display:none; }
         .topbar-user { display:none !important; }
-        .group-item-grid { grid-template-columns: 1fr 52px 52px 56px 56px; }
-        .col-cost5, .col-cost6 { display:none; }
+        .group-item-grid { grid-template-columns: 1fr 52px 52px 56px; }
       }
     </style>
   </head>
@@ -167,9 +166,6 @@
                   <span x-text="$store.groups.t('col_qty')"></span>
                   <span x-text="$store.groups.t('col_kcal')"></span>
                   <span style="color:var(--accent)" x-text="$store.groups.t('protein_label')"></span>
-                  <span x-text="$store.groups.t('col_price')"></span>
-                  <span class="col-cost5">×5d</span>
-                  <span class="col-cost6">×6d</span>
                 </div>
 
                 <!-- Items -->
@@ -179,9 +175,6 @@
                     <span style="color:var(--text2)" x-text="item.quantity + 'g'"></span>
                     <span style="color:var(--text2)" x-text="$store.groups.itemCalc(item).calories || '—'"></span>
                     <span style="color:var(--accent);font-weight:600" x-text="$store.groups.itemCalc(item).protein ? $store.groups.itemCalc(item).protein + 'g' : '—'"></span>
-                    <span style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? $store.groups.itemCalc(item).cost.toFixed(2) + ' €' : '—'"></span>
-                    <span class="col-cost5" style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? ($store.groups.itemCalc(item).cost * 5).toFixed(2) + ' €' : '—'"></span>
-                    <span class="col-cost6" style="color:var(--text3)" x-text="$store.groups.itemCalc(item).cost != null ? ($store.groups.itemCalc(item).cost * 6).toFixed(2) + ' €' : '—'"></span>
                   </div>
                 </template>
               </div>
@@ -285,18 +278,13 @@
         },
 
         totals(group) {
-          const t = { grams: 0, calories: 0, protein: 0, fats: 0, carbs: 0, cost: 0 };
+          const t = { grams: 0, calories: 0, protein: 0 };
           for (const item of group.items || []) {
             const c = this.itemCalc(item);
             t.grams += Number(item.quantity) || 0;
             t.calories += c.calories; t.protein += c.protein;
-            t.fats += c.fats; t.carbs += c.carbs;
-            if (c.cost != null) t.cost += c.cost;
           }
-          return {
-            grams: round(t.grams, 0), calories: round(t.calories, 0), protein: round(t.protein, 1),
-            fats: round(t.fats, 1), carbs: round(t.carbs, 1), cost: round(t.cost, 2),
-          };
+          return { grams: round(t.grams, 0), calories: round(t.calories, 0), protein: round(t.protein, 1) };
         },
 
         // ── Edits ─────────────────────────────────────────────
@@ -320,16 +308,15 @@
         },
 
         // ── Export ────────────────────────────────────────────
-        // Self-contained: every item carries its own macros and per-100g values,
-        // so the receiver can scale portions without the food database.
+        // Self-contained: every item carries its own grams, kcal, protein and per-100g
+        // values, so the receiver can scale portions without the food database.
         buildExport() {
           return {
             exportedAt: new Date().toISOString(),
             units: {
               quantity: "grams",
               calories: "kcal",
-              protein_fats_carbs: "grams",
-              cost: "EUR",
+              protein: "grams",
               per100g: "nutrition values per 100 g of the food",
             },
             groups: this.groups.map(g => ({
@@ -343,14 +330,9 @@
                   quantity: Number(item.quantity) || 0,
                   calories: c.calories,
                   protein: c.protein,
-                  fats: c.fats,
-                  carbs: c.carbs,
-                  cost: c.cost,
                   per100g: food ? {
                     calories: food.calories || 0,
                     protein: food.protein || 0,
-                    fats: food.fats || 0,
-                    carbs: food.carbs || 0,
                   } : null,
                 };
               }),
