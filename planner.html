@@ -1430,7 +1430,6 @@
           this.savingGroup = true;
           try {
             await DB.addMealGroup(this.user.uid, {
-              name: meal.name || "",
               description: this.saveGroupDesc.trim(),
               items,
             });

@@ -157,7 +157,6 @@ export const translations = {
     confirm_delete_group: "This cannot be undone.",
     toast_group_deleted: "Group deleted!",
     no_description: "No description",
-    group_name_placeholder: "Group name",
   },
   bg: {
     // ── Auth ──────────────────────────────────────────────────
@@ -317,6 +316,5 @@ export const translations = {
     confirm_delete_group: "Това не може да бъде отменено.",
     toast_group_deleted: "Групата е изтрита!",
     no_description: "Без описание",
-    group_name_placeholder: "Име на групата",
   },
 };

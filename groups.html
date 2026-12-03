@@ -129,9 +129,7 @@
                   <div style="width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0">
                     <svg style="width:11px;height:11px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg>
                   </div>
-                  <input :value="group.name" @change="$store.groups.rename(group, $event.target.value)"
-                    style="font-size:0.82rem;font-weight:600;background:transparent;border:none;flex:1;min-width:0;padding:1px 4px"
-                    :placeholder="$store.groups.t('group_name_placeholder')" />
+                  <div style="flex:1"></div>
                   <div style="display:flex;gap:6px;font-size:0.72rem;color:var(--text3);flex-shrink:0;white-space:nowrap">
                     <span><span x-text="$store.groups.totals(group).grams"></span>g</span>
                     <span><span x-text="$store.groups.totals(group).calories"></span> kcal</span>
@@ -191,7 +189,8 @@
               <div class="modal-box" style="max-width:380px" @click.stop>
                 <h2 style="font-size:1rem;font-weight:700;margin-bottom:8px" x-text="$store.groups.t('delete_group_title')"></h2>
                 <p style="color:var(--text3);font-size:0.875rem;margin-bottom:20px">
-                  <span x-text="$store.groups.groups.find(g => g.id === $store.groups.deletingId)?.name"></span>? <span x-text="$store.groups.t('confirm_delete_group')"></span>
+                  <span style="display:block;font-style:italic;margin-bottom:6px;white-space:pre-wrap;max-height:6em;overflow:hidden" x-text="$store.groups.groups.find(g => g.id === $store.groups.deletingId)?.description || $store.groups.t('no_description')"></span>
+                  <span x-text="$store.groups.t('confirm_delete_group')"></span>
                 </p>
                 <div style="display:flex;gap:10px;justify-content:flex-end">
                   <button class="btn btn-secondary" @click="$store.groups.deletingId = null" x-text="$store.groups.t('cancel')"></button>
@@ -296,12 +295,6 @@
         },
 
         // ── Edits ─────────────────────────────────────────────
-        async rename(group, name) {
-          group.name = name.trim();
-          try { await DB.updateMealGroup(this.user.uid, group.id, { name: group.name }); }
-          catch (e) { this.toast("Save failed: " + e.message, "error"); }
-        },
-
         async setDescription(group, desc) {
           group.description = desc.trim();
           try { await DB.updateMealGroup(this.user.uid, group.id, { description: group.description }); }
@@ -335,7 +328,6 @@
               per100g: "nutrition values per 100 g of the food",
             },
             groups: this.groups.map(g => ({
-              name: g.name,
               description: g.description || "",
               totals: this.totals(g),
               items: (g.items || []).map(item => {

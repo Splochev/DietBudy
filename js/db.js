@@ -134,7 +134,7 @@ export async function setLastPlan(uid, planId) {
 
 // ─── MEAL GROUPS ──────────────────────────────────────────────
 // Saved meal (group of foods) shape:
-//   { id, userId, name, description,
+//   { id, userId, description,
 //     items: [ { foodId, foodName, quantity } ] }   // quantity in grams
 // foodName is a snapshot so the group stays readable if the food is deleted.
 
@@ -148,7 +148,6 @@ export async function getMealGroups(uid) {
 export async function addMealGroup(uid, group) {
   const payload = {
     userId:      uid,
-    name:        group.name || "",
     description: group.description || "",
     items:       (group.items || []).map(i => ({
       foodId:   i.foodId,
